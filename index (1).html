@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ash Smart Reply AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- App Icon -->
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAArUlEQVR4Xu3RMQ0AMAwDsPz/6V0YBzUoM2gRZc+YkQAAAAAAAAAAAPCqgB6kYwA1kB8B2wJcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBb4Ak8hCBdGQH2RAAAAAElFTkSuQmCC">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="data:application/manifest+json,{
+  &quot;name&quot;:&quot;Ash Smart Reply AI&quot;,
+  &quot;short_name&quot;:&quot;AshReplyAI&quot;,
+  &quot;start_url&quot;:&quot;.&quot;,
+  &quot;display&quot;:&quot;standalone&quot;,
+  &quot;background_color&quot;:&quot;#0b141a&quot;,
+  &quot;theme_color&quot;:&quot;#0b141a&quot;,
+  &quot;icons&quot;:[{
+    &quot;src&quot;:&quot;data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAArUlEQVR4Xu3RMQ0AMAwDsPz/6V0YBzUoM2gRZc+YkQAAAAAAAAAAAPCqgB6kYwA1kB8B2wJcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBawFcBb4Ak8hCBdGQH2RAAAAAElFTkSuQmCC&quot;,
+    &quot;sizes&quot;:&quot;192x192&quot;,
+    &quot;type&quot;:&quot;image/png&quot;
+  }]
+}">
+
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b141a;color:#fff;display:flex;flex-direction:column;height:100vh;}
+header{background:#202c33;padding:12px;text-align:center;font-weight:bold;font-size:18px;}
+#installBtn{display:none;background:#00a884;margin:8px;padding:10px;border-radius:8px;text-align:center;cursor:pointer;font-weight:bold;}
+#chat{flex:1;padding:10px;overflow-y:auto;display:flex;flex-direction:column;position:relative;}
+.bubble{max-width:80%;padding:10px;margin:6px 0;border-radius:10px;word-wrap:break-word;}
+.user{background:#005c4b;align-self:flex-end;}
+.ai{background:#1f2c33;align-self:flex-start;}
+footer{display:flex;padding:10px;background:#202c33;}
+input{flex:1;padding:10px;border-radius:20px;border:none;outline:none;}
+button{margin-left:8px;padding:10px 14px;border:none;border-radius:50%;background:#00a884;color:#fff;font-size:16px;}
+#modeSelect{margin:8px;width:calc(100% - 16px);padding:6px;border-radius:8px;border:none;outline:none;background:#1f2c33;color:#fff;font-weight:bold;}
+#watermark{position:absolute;bottom:2px;right:5px;font-size:10px;color:#555;}
+</style>
+</head>
+
+<body>
+<header>Ash Smart Reply AI</header>
+<div id="installBtn">➕ Add Ash Smart Reply to Home Screen</div>
+
+<select id="modeSelect">
+<option value="playful">😄 Playful</option>
+<option value="confident">😎 Confident</option>
+<option value="cold">❄️ Cold</option>
+</select>
+
+<div id="chat"><div id="watermark">Created by AshBelz</div></div>
+
+<footer>
+<input id="msg" placeholder="Paste her message…" />
+<button onclick="send()">➤</button>
+</footer>
+
+<script>
+const chat=document.getElementById("chat");
+const memory=[];
+const modeSelect=document.getElementById("modeSelect");
+const watermark=document.getElementById("watermark");
+
+// 🔑 Replace YOUR_API_KEY_HERE with your OpenAI API key
+const OPENAI_API_KEY="YOUR_API_KEY_HERE";
+
+function add(text,cls){
+  const d=document.createElement("div");
+  d.className="bubble "+cls;
+  d.textContent=text;
+  chat.insertBefore(d,watermark);
+  chat.scrollTop=chat.scrollHeight;
+}
+
+async function smartReplyAI(text){
+  memory.push(text);
+  if(memory.length>5) memory.shift();
+  const mode=modeSelect.value;
+  const context = memory.join("\n");
+
+  const prompt=`You are a ${mode} chat assistant helping someone chat with a girl. Be flirty, clever, and natural. Use emojis:\nConversation:\n${context}\nAI:`;
+
+  const response = await fetch("https://api.openai.com/v1/completions",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization":"Bearer "+OPENAI_API_KEY
+    },
+    body:JSON.stringify({
+      model:"text-davinci-003",
+      prompt:prompt,
+      max_tokens:60,
+      temperature:0.8
+    })
+  });
+
+  const data=await response.json();
+  return data.choices[0].text.trim();
+}
+
+async function send(){
+  const v=msg.value.trim();
+  if(!v)return;
+  add(v,"user");
+  msg.value="";
+  const reply=await smartReplyAI(v);
+  add(reply,"ai");
+}
+
+// Install prompt
+let deferredPrompt;
+const installBtn=document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  installBtn.style.display="block";
+});
+installBtn.onclick=async()=>{
+  installBtn.style.display="none";
+  await deferredPrompt.prompt();
+};
+</script>
+</body>
+  </html>
