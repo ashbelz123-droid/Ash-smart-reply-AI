@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Ash Smart Reply AI</title>
+<title>Ash Smart Reply</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <!-- App Icon -->
@@ -10,8 +10,8 @@
 
 <!-- PWA Manifest -->
 <link rel="manifest" href="data:application/manifest+json,{
-  &quot;name&quot;:&quot;Ash Smart Reply AI&quot;,
-  &quot;short_name&quot;:&quot;AshReplyAI&quot;,
+  &quot;name&quot;:&quot;Ash Smart Reply&quot;,
+  &quot;short_name&quot;:&quot;AshReply&quot;,
   &quot;start_url&quot;:&quot;.&quot;,
   &quot;display&quot;:&quot;standalone&quot;,
   &quot;background_color&quot;:&quot;#0b141a&quot;,
@@ -40,7 +40,7 @@ button{margin-left:8px;padding:10px 14px;border:none;border-radius:50%;backgroun
 </head>
 
 <body>
-<header>Ash Smart Reply AI</header>
+<header>Ash Smart Reply</header>
 <div id="installBtn">➕ Add Ash Smart Reply to Home Screen</div>
 
 <select id="modeSelect">
@@ -62,9 +62,6 @@ const memory=[];
 const modeSelect=document.getElementById("modeSelect");
 const watermark=document.getElementById("watermark");
 
-// 🔑 Replace YOUR_API_KEY_HERE with your OpenAI API key
-const OPENAI_API_KEY="YOUR_API_KEY_HERE";
-
 function add(text,cls){
   const d=document.createElement("div");
   d.className="bubble "+cls;
@@ -73,39 +70,48 @@ function add(text,cls){
   chat.scrollTop=chat.scrollHeight;
 }
 
-async function smartReplyAI(text){
-  memory.push(text);
+function smartReply(text){
+  memory.push(text.toLowerCase());
   if(memory.length>5) memory.shift();
+  const combined=memory.join(" ");
   const mode=modeSelect.value;
-  const context = memory.join("\n");
 
-  const prompt=`You are a ${mode} chat assistant helping someone chat with a girl. Be flirty, clever, and natural. Use emojis:\nConversation:\n${context}\nAI:`;
+  if(mode==="playful"){
+    if(/hey|hi|hello/.test(combined)) return "Hey 😏 finally you texted! What’s up?";
+    if(/lol|😂|🤣/.test(combined)) return "Haha 😄 love that laugh!";
+    if(/bored/.test(combined)) return "Bored? 😏 risky word… tell me more!";
+    if(/miss/.test(combined)) return "Hmm 😌 missing me already?";
+    if(/love|like/.test(combined)) return "Aww 😎 feelings showing…";
+    return "Interesting 😄 tell me more!";
+  }
 
-  const response = await fetch("https://api.openai.com/v1/completions",{
-    method:"POST",
-    headers:{
-      "Content-Type":"application/json",
-      "Authorization":"Bearer "+OPENAI_API_KEY
-    },
-    body:JSON.stringify({
-      model:"text-davinci-003",
-      prompt:prompt,
-      max_tokens:60,
-      temperature:0.8
-    })
-  });
+  if(mode==="confident"){
+    if(/hey|hi|hello/.test(combined)) return "Hmm 😎 starting simple… I like confidence. Go on.";
+    if(/lol|😂|🤣/.test(combined)) return "Haha 😏 I like your energy.";
+    if(/bored/.test(combined)) return "Bored? 😎 I got this…";
+    if(/miss/.test(combined)) return "Careful 😎 say things like that…";
+    if(/love|like/.test(combined)) return "Ah 😎 feelings… I like it.";
+    return "Interesting 😎 keep going…";
+  }
 
-  const data=await response.json();
-  return data.choices[0].text.trim();
+  if(mode==="cold"){
+    if(/hey|hi|hello/.test(combined)) return "Hmm ❄️ I see.";
+    if(/lol|😂|🤣/.test(combined)) return "😏";
+    if(/bored/.test(combined)) return "Bored? ❄️ I’ll decide what’s fun.";
+    if(/miss/.test(combined)) return "Hmm ❄️ maybe.";
+    if(/love|like/.test(combined)) return "😎";
+    return "Hmm ❄️ tell me.";
+  }
+
+  return "Hmm 😎 tell me more…";
 }
 
-async function send(){
+function send(){
   const v=msg.value.trim();
   if(!v)return;
   add(v,"user");
   msg.value="";
-  const reply=await smartReplyAI(v);
-  add(reply,"ai");
+  setTimeout(()=>add(smartReply(v),"ai"),600);
 }
 
 // Install prompt
@@ -122,4 +128,4 @@ installBtn.onclick=async()=>{
 };
 </script>
 </body>
-  </html>
+</html>
